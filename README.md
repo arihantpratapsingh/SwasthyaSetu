@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # SwasthyaSetu — Verified Public Health Information
 
 SwasthyaSetu is a multilingual public health awareness chatbot. It answers health
@@ -424,3 +425,6 @@ Run both from inside `frontend/`. `npm run dev` and `npx next dev` are equivalen
 ## License
 
 This project is for public health awareness purposes.
+=======
+# SwasthyaSetu
+>>>>>>> f08ba5ebe1c835f2bac96ed12a573e0e7ba202f1
