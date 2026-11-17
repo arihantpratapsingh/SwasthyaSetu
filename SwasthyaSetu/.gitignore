@@ -1,0 +1,29 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Generated data
+chroma_data/
+vectorstore/
+downloaded_documents/
+data/processed/
+*.sqlite3
+
+# Raw downloaded source documents
+data/raw/*.pdf
+data/raw/*.html
+data/raw/*.csv
+
+# Logs
+*.log

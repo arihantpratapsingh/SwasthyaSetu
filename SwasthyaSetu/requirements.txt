@@ -1,0 +1,39 @@
+# ============================================================
+# Web API — serves the Next.js frontend (SwasthyaSetu/api.py)
+# ============================================================
+fastapi>=0.104.0
+uvicorn[standard]>=0.30.0
+
+# ============================================================
+# RAG generation
+# ============================================================
+google-generativeai>=0.3.0
+
+# ============================================================
+# Ingestion — source download, extraction and chunking
+# ============================================================
+requests>=2.31.0
+pyMuPDF>=1.23.6
+beautifulsoup4>=4.12.2
+pandas>=2.2.0
+scikit-learn>=1.4.0
+chromadb>=0.4.0
+
+# ============================================================
+# Embeddings (sentence-transformers, all-MiniLM-L6-v2)
+# ============================================================
+sentence-transformers>=2.2.0
+
+# ============================================================
+# Configuration and utilities
+# ============================================================
+python-dotenv>=1.0.0
+python-dateutil>=2.9.0
+pytz>=2024.1
+
+# ============================================================
+# Legacy Streamlit UI (app.py) — optional.
+# Not used by the Next.js frontend; only needed if you want to
+# run the original Streamlit interface.
+# ============================================================
+streamlit>=1.35.0
