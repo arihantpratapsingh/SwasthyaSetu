@@ -25,16 +25,21 @@ def clean_text(text: str) -> str:
     """
     if not text:
         return text
-    
+
+    # Remove common PDF artifact patterns *before* collapsing whitespace.
+    # Collapsing first turns a page number on its own line into an inline
+    # number that can no longer be recognised ("1 2 3 text 4 5 6").
+    # Page numbers / roman numerals alone on a line.
+    text = re.sub(r'^[ \t]*(?:-?\s?\d{1,4}\s?-?|iv|vi{0,3}|ix|xi{0,3})[ \t]*$', '', text, flags=re.IGNORECASE | re.MULTILINE)
+
+    # Repeated running headers such as "Page 3 of 20".
+    text = re.sub(r'^[ \t]*page\s+\d+(\s+of\s+\d+)?[ \t]*$', '', text, flags=re.IGNORECASE | re.MULTILINE)
+
     # Remove excessive whitespace (multiple spaces, tabs → single space)
     text = re.sub(r'\s+', ' ', text)
     
     # Remove leading/trailing whitespace
     text = text.strip()
-    
-    # Remove common PDF artifact patterns
-    # Page numbers alone on a line
-    text = re.sub(r'^\s*\d+\s*$', '', text, flags=re.MULTILINE)
     
     # Remove excessive dots (....)
     text = re.sub(r'\.{3,}', '', text)

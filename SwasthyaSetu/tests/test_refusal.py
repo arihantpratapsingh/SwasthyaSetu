@@ -67,7 +67,10 @@ def test_refusal_with_evidence():
     citations = result.get("citations", [])
     
     # Should generate an answer (may or may not work without API key)
-    assert "answer" in str(type(result)), "Result should have answer field"
+    assert isinstance(result, dict), f"Expected a dict result, got {type(result)}"
+    assert "answer" in result, "Result should have answer field"
+    assert isinstance(result["answer"], str) and result["answer"].strip(), \
+        "Answer should be a non-empty string"
     print(f"  Answer generated: {answer[:80] if answer else 'None'}...")
     print(f"  Citations: {len(citations)}")
     

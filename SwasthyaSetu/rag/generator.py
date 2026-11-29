@@ -20,16 +20,31 @@ HINDI_REFUSAL = "मेरा नाम स्वास्थ्य सेतु
 PUNJABI_REFUSAL = "ਮੇਰਾ ਨਾਮ ਸਵਾਸਥ ਸੇਤੂ ਹੈ। ਮੇਰੇ ਜ਼ਬਾਨਗਲੀ ਸਭਕਾਰ ਵਿੱਚ ਤੁਹਾਡੇ ਸਵਾਲ ਦਾ ਉਤਰ ਲਈ ਮੇਰੇ ਅਧਿਕਾਰੀ ਸਿਹਤ gian ਵਿੱਚ ਕੁਪਰ ਮ reliable ਜਾਣਕਾਰੀ ਨਹੀ ਮਿਲੀ। ਕ੍ਰਪਾ ਕਰਕੇ ਕੋਈ ਪੂਰੀਸਲਾਹਤ ਛਤੁਕ ਸ਼ੁਖ਼ੀਵਰ ਸਲਾਹ ਨੂੰ ਲੀਏ."
 
 
+def _default_model_name() -> str:
+    """Read the configured model, falling back to a currently available one.
+
+    Imported lazily so this module can be used without GOOGLE_API_KEY set
+    (the tests construct AnswerGenerator directly).
+    """
+    try:
+        from config.settings import GEMINI_MODEL
+
+        return GEMINI_MODEL
+    except Exception:
+        return "gemini-3.5-flash-lite"
+
+
 class AnswerGenerator:
     """Generator that creates answers using Gemini API with evidence constraints."""
 
-    def __init__(self, api_key: str = None, model_name: str = "gemini-3.5-flash-lite"):
+    def __init__(self, api_key: str = None, model_name: str = None):
         """Initialize the answer generator.
 
         Args:
             api_key: Google Gemini API key
-            model_name: Gemini model to use
+            model_name: Gemini model to use (defaults to config.settings.GEMINI_MODEL)
         """
+        model_name = model_name or _default_model_name()
         if api_key:
             genai.configure(api_key=api_key)
 

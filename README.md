@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # SwasthyaSetu — Verified Public Health Information
 
 SwasthyaSetu is a multilingual public health awareness chatbot. It answers health
@@ -27,6 +26,7 @@ Answers are available in **English, Hindi and Punjabi**.
 - [API reference](#api-reference)
 - [Tests](#tests)
 - [Troubleshooting](#troubleshooting)
+- [Deploy (make it live)](#deploy-make-it-live)
 - [Known limitations](#known-limitations)
 - [License](#license)
 
@@ -405,6 +405,53 @@ Run both from inside `frontend/`. `npm run dev` and `npx next dev` are equivalen
 
 ---
 
+## Deploy (make it live)
+
+The backend is heavy Python (FastAPI + sentence-transformers + Chroma), so it needs a
+container host with ~1 GB of RAM. A free Hugging Face Space (Docker SDK) is the
+cheapest option that fits; Render's free 512 MB instance will be killed by the
+embedding model.
+
+`deploy/` contains a ready Dockerfile, the Space card and a deploy script.
+
+```bash
+# 1. Once: sign in (paste a WRITE token from huggingface.co/settings/tokens)
+hf auth login
+
+# 2. Deploy - packages the API, the config and the 681-chunk store
+bash deploy/deploy_hf.sh <your-hf-username>/SwasthyaSetu-API
+
+# 3. In the Space: Settings -> Variables and secrets
+#      GOOGLE_API_KEY = <your key>          (secret)
+#      CORS_ORIGINS   = <your frontend origin>
+```
+
+The Space serves `https://<username>-swasthyasetu-api.hf.space`. Check it with:
+
+```bash
+curl https://<username>-swasthyasetu-api.hf.space/api/health
+# {"status":"ok","documents_indexed":681,...}
+```
+
+Then build the frontend against that URL and host it anywhere that serves Next.js
+(Vercel, Netlify, or a Node host):
+
+```bash
+echo "NEXT_PUBLIC_API_URL=https://<username>-swasthyasetu-api.hf.space" > frontend/.env.local
+cd frontend && npm run build && npm run start
+```
+
+`NEXT_PUBLIC_API_URL` is read at **build** time, so rebuild after changing it.
+Remember to add the frontend origin to the backend's `CORS_ORIGINS`; loopback
+origins are always allowed.
+
+> The Dockerfile and the 7860 start command were validated locally
+> (`uvicorn api:app --host 0.0.0.0 --port 7860` returns healthy with 681 chunks),
+> but the image itself has not been built here - Docker is not installed on this
+> machine - and no Space has been created yet.
+
+---
+
 ## Known limitations
 
 - **Contact form does not send email.** It validates locally and hands the message
@@ -425,6 +472,3 @@ Run both from inside `frontend/`. `npm run dev` and `npx next dev` are equivalen
 ## License
 
 This project is for public health awareness purposes.
-=======
-# SwasthyaSetu
->>>>>>> f08ba5ebe1c835f2bac96ed12a573e0e7ba202f1

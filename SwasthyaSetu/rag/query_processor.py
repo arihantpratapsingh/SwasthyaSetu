@@ -115,7 +115,8 @@ def get_generator():
             api_key = os.getenv("GOOGLE_API_KEY")
         except Exception:
             api_key = None
-        _generator = AnswerGenerator(api_key=api_key, model_name="gemini-3.5-flash-lite")
+        # Model comes from config/settings.py so there is one place to change it.
+        _generator = AnswerGenerator(api_key=api_key)
     return _generator
 
 

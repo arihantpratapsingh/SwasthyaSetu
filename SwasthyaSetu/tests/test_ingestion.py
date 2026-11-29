@@ -63,15 +63,26 @@ def test_chunk_by_token_count():
     long_text = "Word " * 700  # 700 words
     
     chunks = chunk_by_token_count(long_text, chunk_size=100, chunk_overlap=20)
-    
+
+    # chunk_size is measured in tokens, and the chunker uses the documented
+    # conversion of 1 token ~ 0.75 words, so 100 tokens is ~75 words.
+    target_words = int(100 * 0.75)
+
     # Should have multiple chunks
     assert len(chunks) > 1, f"Expected multiple chunks, got {len(chunks)}"
-    
-    # Each chunk should be approximately the right size
+
+    # No chunk may exceed the target size. The last chunk holds the remainder
+    # of the text, so it alone may be shorter than the stride.
     for chunk in chunks:
         word_count = len(chunk["text"].split())
-        # Allow some variance
-        assert 80 <= word_count <= 120, f"Chunk has {word_count} words, expected ~100"
+        assert word_count <= target_words, \
+            f"Chunk has {word_count} words, more than the {target_words}-word target"
+        assert word_count > 0, "Chunk should not be empty"
+
+    for chunk in chunks[:-1]:
+        word_count = len(chunk["text"].split())
+        assert word_count >= target_words - int(20 * 0.75), \
+            f"Chunk has only {word_count} words, expected at least ~{target_words - 15}"
     
     # Total words should be approximately preserved
     total_words = sum(len(c["text"].split()) for c in chunks)

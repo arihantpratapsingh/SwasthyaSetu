@@ -49,6 +49,29 @@ class ChromaRetriever:
             metadata={"description": "SwasthyaSetu health knowledge base"}
         )
     
+    def close(self) -> None:
+        """Release the Chroma client and its SQLite handle.
+
+        Windows keeps the chroma.sqlite3 file locked until the underlying
+        client is stopped, so temp directories holding a store cannot be
+        deleted and the process cannot be restarted cleanly without this.
+        """
+        system = getattr(self.client, "_system", None)
+        try:
+            if system is not None and hasattr(system, "stop"):
+                system.stop()
+        except Exception as exc:  # pragma: no cover - best effort cleanup
+            logger.debug("Could not stop Chroma system: %s", exc)
+        finally:
+            self.collection = None
+            self.client = None
+
+    def __enter__(self) -> "ChromaRetriever":
+        return self
+
+    def __exit__(self, *_exc_info) -> None:
+        self.close()
+
     def retrieve(
         self,
         query_embedding: List[float],

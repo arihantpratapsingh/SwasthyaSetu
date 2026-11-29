@@ -12,7 +12,10 @@ if not GEMINI_API_KEY:
     raise ValueError("GOOGLE_API_KEY not found in environment variables")
 
 # Model configuration
-GEMINI_MODEL = "gemini-1.5-flash"  # Using flash for cost-effective generation
+# Must be a model the key can still reach: gemini-1.5-flash was retired and
+# now returns 404 "is not found for API version v1beta". Override with the
+# GEMINI_MODEL env var if the account gains access to a newer model.
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 TEMPERATURE = 0.0  # Deterministic output for factual information
 
 # RAG pipeline configuration
