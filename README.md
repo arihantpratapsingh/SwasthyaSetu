@@ -65,7 +65,10 @@ the result as JSON.
 ## Features
 
 - **Multilingual** — ask in English, Hindi or Punjabi, answer comes back in the
-  same language.
+  same language. The knowledge base and the embedding model are English, so a
+  Hindi/Punjabi question is translated to English **for retrieval only**
+  (`AnswerGenerator.translate_to_english`); generation and citations still run
+  in the language the user asked in.
 - **Evidence-based** — every answer is retrieved from the indexed knowledge base.
 - **Citations** — each answer lists the source title, organization, publication
   date and original URL, taken from the backend (never invented by the UI).

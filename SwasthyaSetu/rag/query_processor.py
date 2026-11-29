@@ -213,7 +213,13 @@ def process_query(question: str, language: str = "English") -> Dict[str, Any]:
                 "evidence_status": "error",
             }
 
-        query_embedding = embedding_model.encode(processed).tolist()
+        # The vector store and embedding model are English, so an Indic question
+        # is translated for retrieval only; the answer stays in the asked language.
+        retrieval_query = processed
+        if detected_lang in ("Hindi", "Punjabi"):
+            retrieval_query = generator.translate_to_english(processed)
+
+        query_embedding = embedding_model.encode(retrieval_query).tolist()
 
         # Step 7: Retrieve relevant chunks
         try:

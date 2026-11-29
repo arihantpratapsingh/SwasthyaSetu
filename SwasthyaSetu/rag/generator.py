@@ -16,6 +16,8 @@ import google.generativeai as genai
 logger = logging.getLogger(__name__)
 
 # Hindi and Punjabi refusal messages (simple, non-medical)
+ENGLISH_REFUSAL_PREFIX = "i couldn't find sufficient verified information"
+
 HINDI_REFUSAL = "मेरा नाम स्वास्थ्य सेतु है। मुझे आपके प्रश्न का उत्तर देने के लिए मेरा आधिकारिक स्वास्थ्य ज्ञान में पर्याप्त verified जानकारी नहीं मिली। कृपया एक योग्य स्वास्थ्य पेशेवर से परामर्श करें."
 PUNJABI_REFUSAL = "ਮੇਰਾ ਨਾਮ ਸਵਾਸਥ ਸੇਤੂ ਹੈ। ਮੇਰੇ ਜ਼ਬਾਨਗਲੀ ਸਭਕਾਰ ਵਿੱਚ ਤੁਹਾਡੇ ਸਵਾਲ ਦਾ ਉਤਰ ਲਈ ਮੇਰੇ ਅਧਿਕਾਰੀ ਸਿਹਤ gian ਵਿੱਚ ਕੁਪਰ ਮ reliable ਜਾਣਕਾਰੀ ਨਹੀ ਮਿਲੀ। ਕ੍ਰਪਾ ਕਰਕੇ ਕੋਈ ਪੂਰੀਸਲਾਹਤ ਛਤੁਕ ਸ਼ੁਖ਼ੀਵਰ ਸਲਾਹ ਨੂੰ ਲੀਏ."
 
@@ -103,6 +105,15 @@ class AnswerGenerator:
 
             if generation_result["exception"] is None:
                 answer = response.text if response else ""
+
+                # The prompt asks for the refusal in the user's language, but the
+                # model sometimes returns the English sentence verbatim. Never
+                # answer a Hindi or Punjabi question with an English refusal.
+                if language != "English" and answer.strip().lower().startswith(
+                    ENGLISH_REFUSAL_PREFIX
+                ):
+                    answer = self._get_refusal_response(question, language)
+
                 # Extract citations from the answer
                 citations = self._extract_citations(answer, evidence_chunks)
 
@@ -127,6 +138,44 @@ class AnswerGenerator:
             "evidence_used": 0,
             "generation_successful": False,
         }
+
+    def translate_to_english(self, text: str) -> str:
+        """Translate a question into English for retrieval.
+
+        The knowledge base is written in English and the embedding model
+        (multi-qa-distilbert-cos-v1) is English-only, so a Hindi or Punjabi
+        question retrieves unrelated chunks. Translating only the *query* keeps
+        retrieval accurate while the answer is still generated in the user's
+        language.
+
+        Returns the original text unchanged if translation fails, so a broken
+        API call degrades to the previous behaviour instead of an error.
+        """
+        if not text or not text.strip():
+            return text
+
+        prompt = (
+            "Translate this public health question into English. "
+            "Reply with the translation only - no quotes, no explanation.\n\n"
+            f"{text}"
+        )
+        try:
+            response = self.model.generate_content(
+                prompt,
+                generation_config=genai.GenerationConfig(
+                    temperature=0.0,
+                    max_output_tokens=200,
+                ),
+                request_options={"timeout": 15},
+            )
+            translated = (response.text or "").strip().strip('"').strip()
+            if not translated:
+                return text
+            logger.info("Translated retrieval query: %r -> %r", text, translated)
+            return translated
+        except Exception as exc:
+            logger.warning("Could not translate the query for retrieval: %s", exc)
+            return text
 
     def _prepare_evidence_text(
         self,
