@@ -16,6 +16,7 @@ Answers are available in **English, Hindi and Punjabi**.
 
 ## Table of contents
 
+- [Run it locally (TL;DR)](#run-it-locally-tldr)
 - [Architecture](#architecture)
 - [Features](#features)
 - [Technology stack](#technology-stack)
@@ -29,6 +30,54 @@ Answers are available in **English, Hindi and Punjabi**.
 - [Deploy (make it live)](#deploy-make-it-live)
 - [Known limitations](#known-limitations)
 - [License](#license)
+
+---
+
+## Run it locally (TL;DR)
+
+Two terminals. The backend must be up before the frontend is useful.
+
+**Terminal 1 — backend (port 8000)**
+
+```bash
+cd SwasthyaSetu
+python -m venv .venv
+source .venv/bin/activate          # Windows git bash: source .venv/Scripts/activate
+pip install -r requirements.txt
+
+cp .env.example .env               # then put your key in .env
+
+python ingestion/download_sources.py   # only if data/raw/ is empty
+python ingestion/run_pipeline.py       # builds chroma_data/ — ~19 min on CPU, once
+
+python -m uvicorn api:app --host 127.0.0.1 --port 8000
+```
+
+Ready when you see `Application startup complete.` Check it:
+
+```bash
+curl http://127.0.0.1:8000/api/health
+# {"status":"ok","documents_indexed":681,...}
+```
+
+**Terminal 2 — frontend (port 3000)**
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Open <http://localhost:3000>.
+
+The only genuinely slow step is `run_pipeline.py` (it downloads ~30 source
+documents, then embeds 681 chunks on CPU). It is a **one-time** build: the
+`chroma_data/` folder is gitignored, so every fresh clone needs it once.
+
+Full details, environment variables, API shapes and platform-specific
+(Windows) commands follow in [Quickstart](#quickstart) and
+[Troubleshooting](#troubleshooting).
 
 ---
 
@@ -152,10 +201,22 @@ the result as JSON.
 
 ### 1. Backend dependencies
 
+A virtual environment is strongly recommended — `sentence-transformers` pulls in
+PyTorch, which is a large install you do not want in your system Python.
+
 ```bash
 cd SwasthyaSetu
+
+python -m venv .venv
+source .venv/bin/activate              # macOS / Linux
+source .venv/Scripts/activate          # Windows (git bash)
+.venv\Scripts\activate                # Windows (cmd / PowerShell)
+
 pip install -r requirements.txt
 ```
+
+The rest of this section assumes the virtual environment is still active; every
+`python …` command below must use the same interpreter you installed into.
 
 ### 2. Configure the API key
 
